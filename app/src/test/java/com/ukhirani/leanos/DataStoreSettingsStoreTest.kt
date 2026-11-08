@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import com.ukhirani.leanos.home.GlanceCard.Feature
 import com.ukhirani.leanos.platform.Accent
 import com.ukhirani.leanos.platform.BackgroundMode
+import com.ukhirani.leanos.platform.ClockAlignment
 import com.ukhirani.leanos.platform.ClockStyle
 import com.ukhirani.leanos.platform.ColorSource
 import com.ukhirani.leanos.platform.DataStoreSettingsStore
@@ -46,8 +47,11 @@ class DataStoreSettingsStoreTest {
                 clockStyle = ClockStyle.CHUNKY,
                 colorSource = ColorSource.WALLPAPER,
                 accent = Accent.BLUE,
-                background = BackgroundMode.WALLPAPER,
+                background = BackgroundMode.SCENERY,
                 iconSize = IconSize.MEDIUM,
+                showAppIcons = false,
+                appColumns = 1,
+                clockAlignment = ClockAlignment.START,
                 grayscaleIcons = true,
             ),
             store.settings.first(),
@@ -80,6 +84,32 @@ class DataStoreSettingsStoreTest {
             ),
             reopened.settings.first(),
         )
+    }
+
+    @Test
+    fun `home layout choices survive a restart`() = runBlocking {
+        val file = File(tmp.root, "h.preferences_pb")
+        val first = DataStoreSettingsStore(dataStore(file))
+        first.setBackground(BackgroundMode.SCENERY)
+        first.setShowAppIcons(true)
+        first.setAppColumns(2)
+        first.setClockAlignment(ClockAlignment.CENTER)
+        scopes.forEach { it.coroutineContext[Job]!!.cancelAndJoin() }
+
+        val saved = DataStoreSettingsStore(dataStore(file)).settings.first()
+        assertEquals(BackgroundMode.SCENERY, saved.background)
+        assertEquals(true, saved.showAppIcons)
+        assertEquals(2, saved.appColumns)
+        assertEquals(ClockAlignment.CENTER, saved.clockAlignment)
+    }
+
+    @Test
+    fun `only one or two app columns are ever read back`() = runBlocking {
+        val store = DataStoreSettingsStore(dataStore(File(tmp.root, "c.preferences_pb")))
+        store.setAppColumns(5)
+        assertEquals(2, store.settings.first().appColumns)
+        store.setAppColumns(0)
+        assertEquals(1, store.settings.first().appColumns)
     }
 
     @Test

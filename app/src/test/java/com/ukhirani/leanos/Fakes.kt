@@ -3,8 +3,7 @@ package com.ukhirani.leanos
 import com.ukhirani.leanos.platform.Accent
 import com.ukhirani.leanos.platform.BackgroundMode
 import com.ukhirani.leanos.platform.AlarmSource
-import com.ukhirani.leanos.platform.BatterySource
-import com.ukhirani.leanos.platform.BatteryState
+import com.ukhirani.leanos.platform.ClockAlignment
 import com.ukhirani.leanos.platform.ClockSource
 import com.ukhirani.leanos.platform.ClockStyle
 import com.ukhirani.leanos.platform.ColorSource
@@ -40,15 +39,6 @@ class FakeAlarmSource(initial: NextAlarm? = null) : AlarmSource {
     }
 }
 
-class FakeBatterySource(initial: BatteryState) : BatterySource {
-    private val state = MutableStateFlow(initial)
-    override val battery: Flow<BatteryState> = state
-
-    fun set(battery: BatteryState) {
-        state.value = battery
-    }
-}
-
 class FakeSettingsStore(initial: Settings = Settings()) : SettingsStore {
     private val state = MutableStateFlow(initial)
     override val settings: Flow<Settings> = state
@@ -62,6 +52,9 @@ class FakeSettingsStore(initial: Settings = Settings()) : SettingsStore {
     override suspend fun setAccent(accent: Accent) = state.update { it.copy(accent = accent) }
     override suspend fun setBackground(mode: BackgroundMode) = state.update { it.copy(background = mode) }
     override suspend fun setIconSize(size: IconSize) = state.update { it.copy(iconSize = size) }
+    override suspend fun setShowAppIcons(enabled: Boolean) = state.update { it.copy(showAppIcons = enabled) }
+    override suspend fun setAppColumns(columns: Int) = state.update { it.copy(appColumns = columns.coerceIn(1, 2)) }
+    override suspend fun setClockAlignment(alignment: ClockAlignment) = state.update { it.copy(clockAlignment = alignment) }
 
     override suspend fun setFavorites(packages: List<String>) {
         state.update { it.copy(favorites = packages) }

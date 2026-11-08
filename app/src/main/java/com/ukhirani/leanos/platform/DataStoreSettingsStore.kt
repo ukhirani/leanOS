@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -27,6 +28,9 @@ class DataStoreSettingsStore internal constructor(private val store: DataStore<P
             accent = prefs.enum(ACCENT, defaults.accent),
             background = prefs.enum(BACKGROUND, defaults.background),
             iconSize = prefs.enum(ICON_SIZE, defaults.iconSize),
+            showAppIcons = prefs[SHOW_APP_ICONS] ?: defaults.showAppIcons,
+            appColumns = (prefs[APP_COLUMNS] ?: defaults.appColumns).coerceIn(1, 2),
+            clockAlignment = prefs.enum(CLOCK_ALIGNMENT, defaults.clockAlignment),
             // Package names can't contain newlines, so one string keeps the order.
             favorites = prefs[FAVORITES]?.split('\n')?.filter { it.isNotEmpty() }.orEmpty(),
             useFahrenheit = prefs[USE_FAHRENHEIT] ?: defaults.useFahrenheit,
@@ -94,6 +98,15 @@ class DataStoreSettingsStore internal constructor(private val store: DataStore<P
     override suspend fun setAccent(accent: Accent) = put(ACCENT, accent)
     override suspend fun setBackground(mode: BackgroundMode) = put(BACKGROUND, mode)
     override suspend fun setIconSize(size: IconSize) = put(ICON_SIZE, size)
+    override suspend fun setClockAlignment(alignment: ClockAlignment) = put(CLOCK_ALIGNMENT, alignment)
+
+    override suspend fun setShowAppIcons(enabled: Boolean) {
+        store.edit { it[SHOW_APP_ICONS] = enabled }
+    }
+
+    override suspend fun setAppColumns(columns: Int) {
+        store.edit { it[APP_COLUMNS] = columns.coerceIn(1, 2) }
+    }
 
     override suspend fun setFavorites(packages: List<String>) {
         store.edit { it[FAVORITES] = packages.joinToString("\n") }
@@ -155,6 +168,9 @@ class DataStoreSettingsStore internal constructor(private val store: DataStore<P
         val ACCENT = stringPreferencesKey("accent")
         val BACKGROUND = stringPreferencesKey("background")
         val ICON_SIZE = stringPreferencesKey("icon_size")
+        val SHOW_APP_ICONS = booleanPreferencesKey("show_app_icons")
+        val APP_COLUMNS = intPreferencesKey("app_columns")
+        val CLOCK_ALIGNMENT = stringPreferencesKey("clock_alignment")
         val FAVORITES = stringPreferencesKey("favorites")
         val USE_FAHRENHEIT = booleanPreferencesKey("use_fahrenheit")
         val WEATHER_CITY = stringPreferencesKey("weather_city")

@@ -42,7 +42,7 @@ class HomeClockTest {
     @Test
     fun `shows midnight as 12 in 12-hour time`() {
         clock.current = clock.current.withHour(0)
-        assertEquals("00:05", homeClock.text(Settings()))
+        assertEquals("0:05", homeClock.text(Settings()))
         assertEquals("12:05", homeClock.text(Settings(use24Hour = false)))
     }
 }

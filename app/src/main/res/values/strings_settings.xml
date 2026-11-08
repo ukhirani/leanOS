@@ -16,6 +16,14 @@
     <string name="accent_rose">Rose</string>
     <string name="accent_amber">Amber</string>
     <string name="settings_background">Background</string>
+    <string name="background_scenery">Scenery</string>
+    <string name="settings_clock_alignment">Clock alignment</string>
+    <string name="alignment_start">Left</string>
+    <string name="alignment_center">Center</string>
+    <string name="settings_app_columns">App columns</string>
+    <string name="columns_one">One</string>
+    <string name="columns_two">Two</string>
+    <string name="settings_app_icons">Show app icons on home</string>
     <string name="background_wallpaper">Wallpaper</string>
     <string name="background_solid">Solid</string>
     <string name="settings_icon_size">Icon size</string>

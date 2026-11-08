@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -26,19 +27,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ukhirani.leanos.R
 import com.ukhirani.leanos.platform.AlarmSource
 import com.ukhirani.leanos.platform.BackgroundMode
-import com.ukhirani.leanos.platform.BatterySource
+import com.ukhirani.leanos.platform.ClockAlignment
 import com.ukhirani.leanos.platform.ClockStyle
-import com.ukhirani.leanos.platform.MediaSource
 import com.ukhirani.leanos.platform.Settings
 import com.ukhirani.leanos.platform.SettingsStore
 import com.ukhirani.leanos.ui.rememberClockFontFamily
+import com.ukhirani.leanos.ui.sceneryPalette
 import com.ukhirani.leanos.usage.ScreenTimeToday
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flowOf
 
 @Composable
 fun HomeScreen(
@@ -47,20 +50,13 @@ fun HomeScreen(
     gestures: HomeGestures,
     homeLayout: HomeLayout,
     alarmSource: AlarmSource,
-    batterySource: BatterySource,
     onSwipeUp: () -> Unit = {},
     onOpenSettings: (() -> Unit)? = null,
-    usageAccess: Boolean = false,
     screenTime: ScreenTimeToday? = null,
-    onSetCity: () -> Unit = {},
-    onRetryWeather: () -> Unit = {},
-    mediaSource: MediaSource? = null,
-    mediaAccess: Boolean = false,
-    favorites: @Composable () -> Unit = {},
+    favorites: @Composable (textColor: Color) -> Unit = {},
 ) {
     val settings by settingsStore.settings.collectAsState(initial = Settings())
     val alarm by alarmSource.nextAlarm.collectAsState(initial = null)
-    val battery by batterySource.battery.collectAsState(initial = null)
     val context = LocalContext.current
     var showFocusPrompt by remember { mutableStateOf(false) }
     val onSwipeDown = remember(gestures) {
@@ -78,60 +74,71 @@ fun HomeScreen(
         }
     }
 
+    val scenery = settings.background == BackgroundMode.SCENERY
+    val colors = MaterialTheme.colorScheme
+    val palette = sceneryPalette(colors, isSystemInDarkTheme())
+    val centered = settings.clockAlignment == ClockAlignment.CENTER
     Box(
         Modifier
             .fillMaxSize()
-            // Light scrim over the wallpaper so text keeps its contrast, or a solid Material You fill.
+            // Light scrim over the wallpaper so text keeps its contrast, or a solid Material You fill; scenery draws its own sky.
             .background(
                 when (settings.background) {
-                    BackgroundMode.WALLPAPER -> MaterialTheme.colorScheme.surface.copy(alpha = if (isSystemInDarkTheme()) 0.65f else 0.35f)
-                    BackgroundMode.SOLID -> MaterialTheme.colorScheme.surface
+                    BackgroundMode.SCENERY -> palette.skyBottom
+                    BackgroundMode.WALLPAPER -> colors.surface.copy(alpha = if (isSystemInDarkTheme()) 0.65f else 0.35f)
+                    BackgroundMode.SOLID -> colors.surface
                 },
             )
             // Swipe up (drawer) and long-press (settings) plug into this same modifier.
-            .homeGestures(onSwipeDown = onSwipeDown, onDoubleTap = onDoubleTap, onSwipeUp = onSwipeUp, onLongPress = onOpenSettings)
-            .safeDrawingPadding(),
+            .homeGestures(onSwipeDown = onSwipeDown, onDoubleTap = onDoubleTap, onSwipeUp = onSwipeUp, onLongPress = onOpenSettings),
     ) {
-        ClockGlow(Modifier.align(Alignment.TopStart).padding(top = 24.dp).fillMaxWidth(0.7f).height(200.dp))
-        Column(Modifier.align(Alignment.TopStart).padding(top = 56.dp, start = 28.dp, end = 28.dp)) {
+        // The whole screen, edge to edge: the clock sits between the far hills and the peak, positioned from the peak's height.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (scenery) SceneryBack(palette, Modifier.fillMaxSize())
             Clock(
-                time,
-                settings.clockStyle,
-                Modifier.clickable(onClickLabel = stringResource(R.string.open_alarms)) { context.openAlarmApp(alarm) },
+                time, settings.clockStyle, centered,
+                color = if (scenery) palette.clock else colors.primary,
+                peakTop = maxHeight * Scenery.PEAK_TOP,
+                onClick = { context.openAlarmApp(alarm) },
             )
-            // Recomputed each minute with the clock, so the alarm countdown and date stay current.
-            val chips = remember(time, settings, alarm, battery) { homeLayout.chips(settings, alarm, battery) }
-            GlanceChipRow(chips, alarm)
-            // Re-subscribed when access changes, so granting it on the settings page shows the card on return.
-            val nowPlaying by remember(mediaSource, mediaAccess) { mediaSource?.nowPlaying ?: flowOf(null) }.collectAsState(initial = null)
-            // Keyed on time too, so the weather's "Updated 3h ago" ages with the clock.
-            val cards = remember(usageAccess, screenTime, mediaAccess, nowPlaying, settings, time) {
-                homeLayout.cards(
-                    usageAccess, screenTime,
-                    mediaAccess = mediaSource == null || mediaAccess, nowPlaying = nowPlaying, settings = settings,
-                )
-            }
-            GlanceCards(cards, Modifier.padding(top = 8.dp), media = mediaSource, onSetCity = onSetCity, onRetryWeather = onRetryWeather)
+            if (scenery) SceneryFront(palette, Modifier.fillMaxSize())
         }
-        Box(Modifier.align(Alignment.BottomStart).padding(start = 28.dp, end = 28.dp, bottom = 24.dp)) { favorites() }
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 28.dp),
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+        ) {
+            val align = if (centered) TextAlign.Center else TextAlign.Start
+            Text(homeLayout.dateLine(), Modifier.padding(top = 24.dp), color = colors.onSurface, style = MaterialTheme.typography.titleMedium, textAlign = align)
+            // Recomputed each minute with the clock, so the date stays current.
+            val info = remember(time, settings, alarm, screenTime) { homeLayout.infoLine(settings, alarm, screenTime) }
+            if (info.isNotEmpty()) {
+                Text(info, color = colors.onSurface.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyMedium, textAlign = align)
+            }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.padding(bottom = 20.dp)) { favorites(if (scenery) palette.onHill else colors.onSurface) }
+        }
     }
 }
 
+/** The big clock. Its box is placed so the lower part of the digits sits just behind the peak's summit at [peakTop]. */
 @Composable
-private fun Clock(time: String, style: ClockStyle, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+private fun Clock(time: String, style: ClockStyle, centered: Boolean, color: Color, peakTop: Dp, onClick: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         // shortcut: sized from the screen width in dp, so it ignores the system font scale; scale it by a clamped fontScale if users want that.
-        val base = with(LocalDensity.current) { (maxWidth * 0.6f / 3.4f).toSp() }
+        val base = with(LocalDensity.current) { (maxWidth * 0.36f).toSp() }
         // The wide styles overflow at that size: shrink step by step until the whole time fits on one line.
         var shrink by remember(time, style, maxWidth) { mutableStateOf(1f) }
         val size = base * shrink
+        val top = peakTop - with(LocalDensity.current) { size.toDp() } * Scenery.CLOCK_ABOVE_PEAK
         Text(
             text = time,
+            modifier = Modifier.fillMaxWidth().offset(y = top).clickable(onClickLabel = stringResource(R.string.open_alarms), onClick = onClick),
             style = TextStyle(
                 fontFamily = rememberClockFontFamily(style),
                 fontSize = size,
                 lineHeight = size,
-                color = MaterialTheme.colorScheme.primary,
+                color = color,
+                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
             ),
             maxLines = 1,
             softWrap = false,

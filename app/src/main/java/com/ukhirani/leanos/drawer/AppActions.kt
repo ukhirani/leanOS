@@ -23,12 +23,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.ukhirani.leanos.R
 import com.ukhirani.leanos.platform.InstalledApp
@@ -62,7 +64,13 @@ fun AppIcon(app: InstalledApp, icon: (InstalledApp) -> ImageBitmap?, size: Dp) {
     }
 }
 
-/** The favorites: one app per row (small icon, name), a left-aligned list in the thumb zone. */
+/** Splits [apps] into rows of [columns], filled left to right: Phone Messages / Camera Maps. */
+fun <T> favoriteRows(apps: List<T>, columns: Int): List<List<T>> = apps.chunked(columns.coerceIn(1, 2))
+
+/**
+ * The favorites: plain app names in [textColor], one or two columns, an optional small icon before each.
+ * With one column [centered] centers the names; with two, each column stays left-aligned.
+ */
 @Composable
 fun FavoritesRow(
     apps: List<InstalledApp>,
@@ -71,24 +79,28 @@ fun FavoritesRow(
     onMenu: (InstalledApp) -> Unit,
     iconSize: Dp = 24.dp,
     modifier: Modifier = Modifier,
+    showIcons: Boolean = false,
+    columns: Int = 1,
+    centered: Boolean = false,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    Column(modifier) {
-        apps.forEach { app ->
-            Row(
-                Modifier
-                    .heightIn(min = 48.dp)
-                    .appPress(onClick = { onLaunch(app) }, onLongPress = { onMenu(app) }),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                AppIcon(app, icon, iconSize)
-                Text(
-                    app.label,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    val single = columns < 2
+    val style = MaterialTheme.typography.titleLarge.copy(fontSize = if (single) 24.sp else 22.sp)
+    Column(modifier.fillMaxWidth()) {
+        favoriteRows(apps, columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (single && centered) Arrangement.Center else Arrangement.Start) {
+                row.forEach { app ->
+                    Row(
+                        (if (single) Modifier else Modifier.weight(1f))
+                            .heightIn(min = 52.dp)
+                            .appPress(onClick = { onLaunch(app) }, onLongPress = { onMenu(app) }),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        if (showIcons) AppIcon(app, icon, iconSize)
+                        Text(app.label, style = style, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }

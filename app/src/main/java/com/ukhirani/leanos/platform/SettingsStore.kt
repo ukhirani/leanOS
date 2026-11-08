@@ -9,8 +9,13 @@ data class Settings(
     val clockStyle: ClockStyle = ClockStyle.CHUNKY,
     val colorSource: ColorSource = ColorSource.WALLPAPER,
     val accent: Accent = Accent.BLUE,
-    val background: BackgroundMode = BackgroundMode.WALLPAPER,
+    val background: BackgroundMode = BackgroundMode.SCENERY,
     val iconSize: IconSize = IconSize.MEDIUM,
+    /** A small app icon before each favorite's name. */
+    val showAppIcons: Boolean = false,
+    /** Favorites in one or two columns (1 or 2). */
+    val appColumns: Int = 1,
+    val clockAlignment: ClockAlignment = ClockAlignment.START,
     /** Favorite apps' package names, in row order (at most 6). */
     val favorites: List<String> = emptyList(),
     /** °F instead of the default °C. */
@@ -52,7 +57,11 @@ enum class Accent(val argb: Long) {
     AMBER(0xFFC07A12),
 }
 
-enum class BackgroundMode { WALLPAPER, SOLID }
+/** SCENERY is a landscape LeanOS draws itself, colored from Material You; WALLPAPER shows the system wallpaper. */
+enum class BackgroundMode { SCENERY, WALLPAPER, SOLID }
+
+/** START left-aligns the date, info line and clock; CENTER centers them. */
+enum class ClockAlignment { START, CENTER }
 
 enum class IconSize(val dp: Int) { SMALL(20), MEDIUM(24), LARGE(28) }
 
@@ -65,6 +74,11 @@ interface SettingsStore {
     suspend fun setAccent(accent: Accent)
     suspend fun setBackground(mode: BackgroundMode)
     suspend fun setIconSize(size: IconSize)
+    suspend fun setShowAppIcons(enabled: Boolean)
+
+    /** 1 or 2 columns; anything else is clamped into that range. */
+    suspend fun setAppColumns(columns: Int)
+    suspend fun setClockAlignment(alignment: ClockAlignment)
     suspend fun setFavorites(packages: List<String>)
     suspend fun setUseFahrenheit(enabled: Boolean)
     /** Picking a new city (or clearing it) drops the cached weather of the old one. */

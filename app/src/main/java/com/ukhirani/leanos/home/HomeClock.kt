@@ -17,7 +17,7 @@ class HomeClock(private val clock: ClockSource) {
     }
 
     private companion object {
-        val H24: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+        val H24: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
         val H12: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm")
     }
 }

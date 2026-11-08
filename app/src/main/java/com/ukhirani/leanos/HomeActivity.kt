@@ -55,13 +55,13 @@ import com.ukhirani.leanos.home.HomeLayout
 import com.ukhirani.leanos.home.HomeScreen
 import com.ukhirani.leanos.home.appLabel
 import com.ukhirani.leanos.platform.AndroidAlarmSource
-import com.ukhirani.leanos.platform.AndroidBatterySource
 import com.ukhirani.leanos.platform.AndroidMediaSource
 import com.ukhirani.leanos.platform.AndroidUsageSource
 import com.ukhirani.leanos.platform.FocusAccessibilityService
 import com.ukhirani.leanos.platform.DataStoreSettingsStore
 import com.ukhirani.leanos.platform.LauncherAppsSource
 import com.ukhirani.leanos.platform.OpenMeteoWeatherSource
+import com.ukhirani.leanos.platform.ClockAlignment
 import com.ukhirani.leanos.platform.Settings
 import com.ukhirani.leanos.platform.SystemClockSource
 import com.ukhirani.leanos.settings.AboutScreen
@@ -95,7 +95,6 @@ class HomeActivity : ComponentActivity() {
     private val glanceFormat = GlanceFormat(SystemClockSource)
     private val homeLayout = HomeLayout(glanceFormat)
     private val alarmSource by lazy { AndroidAlarmSource(this) }
-    private val batterySource by lazy { AndroidBatterySource(this) }
     private val usageSource by lazy { AndroidUsageSource(this) }
     private val screenTime by lazy { ScreenTime(usageSource, SystemClockSource, packageName) }
     private var usageAccess by mutableStateOf(false)
@@ -117,7 +116,6 @@ class HomeActivity : ComponentActivity() {
     }
 
     private val mediaSource by lazy { AndroidMediaSource(this) }
-    private var mediaAccess by mutableStateOf(false)
     private var limitFor by mutableStateOf<InstalledApp?>(null)
 
     // First-run setup: what is granted is re-read on every resume, so coming back from a system page advances.
@@ -161,14 +159,15 @@ class HomeActivity : ComponentActivity() {
                 val iconSize = settings.iconSize.dp.dp
                 val limitsWork = LimitsAccess(usageAccess, SetupStep.Accessibility in setupGranted)
                 HomeScreen(
-                    homeClock, settingsStore, homeGestures, homeLayout, alarmSource, batterySource,
+                    homeClock, settingsStore, homeGestures, homeLayout, alarmSource,
                     onSwipeUp = openDrawer, onOpenSettings = openSettings,
-                    usageAccess = usageAccess, screenTime = screenTimeToday,
-                    onSetCity = { settingsPage = SettingsPage.WeatherCity },
-                    onRetryWeather = { refreshWeather() },
-                    mediaSource = mediaSource, mediaAccess = mediaAccess,
-                ) {
-                    FavoritesRow(favorites, installedApps::icon, installedApps::launch, showMenu, iconSize)
+                    screenTime = if (usageAccess) screenTimeToday else null,
+                ) { textColor ->
+                    FavoritesRow(
+                        favorites, installedApps::icon, installedApps::launch, showMenu, iconSize,
+                        showIcons = settings.showAppIcons, columns = settings.appColumns,
+                        centered = settings.clockAlignment == ClockAlignment.CENTER, textColor = textColor,
+                    )
                 }
                 val apps by appCatalog.drawer.collectAsState(initial = emptyList())
                 AnimatedVisibility(
@@ -294,7 +293,6 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         usageAccess = usageSource.hasAccess()
-        mediaAccess = mediaSource.hasAccess()
         readSetupAccess()
         lifecycleScope.launch { screenTimeToday = withContext(Dispatchers.IO) { screenTime.today() } }
         refreshWeather()

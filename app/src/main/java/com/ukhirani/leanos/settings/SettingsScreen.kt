@@ -34,6 +34,7 @@ import com.ukhirani.leanos.R
 import com.ukhirani.leanos.ui.springPress
 import com.ukhirani.leanos.platform.Accent
 import com.ukhirani.leanos.platform.BackgroundMode
+import com.ukhirani.leanos.platform.ClockAlignment
 import com.ukhirani.leanos.platform.ClockStyle
 import com.ukhirani.leanos.platform.ColorSource
 import com.ukhirani.leanos.platform.IconSize
@@ -94,10 +95,25 @@ fun SettingsScreen(
             Choice(
                 R.string.settings_background, BackgroundMode.entries, settings.background,
                 label = { when (it) {
+                    BackgroundMode.SCENERY -> R.string.background_scenery
                     BackgroundMode.WALLPAPER -> R.string.background_wallpaper
                     BackgroundMode.SOLID -> R.string.background_solid
                 } },
             ) { save { setBackground(it) } }
+            Choice(
+                R.string.settings_clock_alignment, ClockAlignment.entries, settings.clockAlignment,
+                label = { if (it == ClockAlignment.START) R.string.alignment_start else R.string.alignment_center },
+            ) { save { setClockAlignment(it) } }
+            Choice(
+                R.string.settings_app_columns, listOf(1, 2), settings.appColumns,
+                label = { if (it == 1) R.string.columns_one else R.string.columns_two },
+            ) { save { setAppColumns(it) } }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_app_icons)) },
+                trailingContent = {
+                    Switch(checked = settings.showAppIcons, onCheckedChange = { save { setShowAppIcons(it) } })
+                },
+            )
             Choice(
                 R.string.settings_icon_size, IconSize.entries, settings.iconSize,
                 label = { when (it) {
